@@ -40,7 +40,7 @@ export default function DraftCompare() {
   }, [data, withNewest]);
 
   if (err) return <div className="page"><DraftNav /><div className="notice notice-bad">{err}</div></div>;
-  if (!view) return <div className="page loading"><DraftNav />Grading every rookie pick since 2023…</div>;
+  if (!view) return <div className="page loading"><DraftNav />Grading every rookie pick since 2022…</div>;
 
   const name = (id) => data.names[id] || "Former manager";
   const info = data.seasonsInfo;

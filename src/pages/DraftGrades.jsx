@@ -51,7 +51,7 @@ export default function DraftGrades({ metric = "total" }) {
   }, [data, counted]);
 
   if (err) return <div className="page"><DraftNav /><div className="notice notice-bad">{err}</div></div>;
-  if (!data) return <div className="page loading"><DraftNav />Grading every rookie pick since 2023…</div>;
+  if (!data) return <div className="page loading"><DraftNav />Grading every rookie pick since 2022…</div>;
 
   const name = (id) => data.names[id] || "Former manager";
   const shown = classes.find((c) => c.season === season) || classes[0];
@@ -228,7 +228,7 @@ export default function DraftGrades({ metric = "total" }) {
             </>
           )}
           <li><strong>Grade</strong> is the value of the redraft slot minus the value of the slot the player was taken at, with 1.01 worth 100, 1.12 about 47, 2.12 about 21 and 3.12 about 9. Taking a starter late earns the most; missing early costs the most.</li>
-          <li>IDP and kicker picks aren't graded. The {Number(data.firstSeason) - 1} draft will be added once its picks are confirmed.</li>
+          <li>IDP and kicker picks aren't graded. The 2022 draft was held offline, so its picks come from the league's draft sheet rather than Sleeper.</li>
         </ul>
       </Section>
 

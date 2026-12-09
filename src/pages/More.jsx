@@ -4,7 +4,7 @@ const ITEMS = [
   { to: "/matchups", title: "Matchups", text: "Weekly scores and who's on the hook" },
   { to: "/power", title: "Power rankings", text: "All-play records, luck and lineup efficiency" },
   { to: "/history", title: "League history", text: "Champions and all-time records since 2020" },
-  { to: "/draft/grades", title: "Draft grades", text: "How every rookie pick since 2023 has turned out" },
+  { to: "/draft/grades", title: "Draft grades", text: "How every rookie pick since 2022 has turned out" },
   { to: "/rules", title: "Rules", text: "Parlay, playoff and draft rules" },
   { to: "/admin", title: "Commissioner", text: "Enter and grade picks, manage parlays" },
 ];

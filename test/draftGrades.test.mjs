@@ -51,9 +51,9 @@ test("a class is re-ranked by production and each pick graded against its slot",
   assert.equal(u1.score, by.a.score + by.c.score);
 });
 
-test("drafts before 2023 and classes with no graded picks are left out", () => {
+test("drafts before 2022 and classes with no graded picks are left out", () => {
   const drafts = [
-    { season: "2022", draftId: "old", picks: [pick(1, "a", "RB", "u1")] },
+    { season: "2021", draftId: "old", picks: [pick(1, "a", "RB", "u1")] },
     { season: "2026", draftId: "idp", picks: [pick(1, "x", "LB", "u1")] },
   ];
   assert.equal(gradeDrafts(drafts, {}, "2026").classes.length, 0);
@@ -117,4 +117,22 @@ test("saved seasons include per-game replacement levels", () => {
     const r = saved.seasons[y].replPpg;
     assert.ok(r.QB > r.RB && r.RB > 5 && r.QB < 25, `${y} ${JSON.stringify(r)}`);
   }
+});
+
+test("the hand-entered 2022 draft resolves every manager and player", async () => {
+  const { manualDraft } = await import("../lib/draftData.js");
+  const { default: d2022 } = await import("../lib/data/draft-2022.js");
+  const d = manualDraft(d2022);
+  assert.equal(d.picks.length, 50);
+  assert.deepEqual(d.picks.map((p) => p.pickNo), d.picks.map((_, i) => i + 1));
+  for (const p of d.picks) {
+    assert.match(p.by, /^\d+$/, `${p.name}: who picked`);
+    assert.ok(p.from === null || /^\d+$/.test(p.from), `${p.name}: whose pick`);
+    assert.match(p.playerId, /^\d+$/, `${p.name}: player id`);
+  }
+  assert.equal(new Set(d.picks.map((p) => p.playerId)).size, 50);
+  const hall = d.picks[0];
+  assert.deepEqual([hall.round, hall.slot, hall.name, hall.pos], [1, 1, "Breece Hall", "RB"]);
+  assert.equal(d.picks.find((p) => p.round === 2 && p.slot === 20).name, "Khalil Shakir");
+  assert.throws(() => manualDraft({ season: "2022", picks: [["1.01", "Nobody", "", "RB", "X", "NYJ", "1"]] }), /Nobody/);
 });
