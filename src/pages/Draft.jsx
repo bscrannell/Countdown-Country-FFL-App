@@ -1,12 +1,24 @@
 import { useMemo, useState } from "react";
 import { useApp } from "../app.jsx";
-import { Section, Tabs, Who, fmtPts } from "../ui.jsx";
+import { Section, Tabs, Who, Move, Link, fmtPts } from "../ui.jsx";
 import { pickLedger } from "../../lib/league.js";
 
 const PLACE = ["", "Champion", "Runner-up", "3rd", "4th", "5th", "6th"];
 
+// Switches between the upcoming draft and the grades for past drafts.
+export function DraftNav() {
+  const here = typeof location !== "undefined" ? location.pathname.replace(/\/+$/, "") : "";
+  return (
+    <nav className="subnav" aria-label="Draft">
+      {[["/draft", "Upcoming draft"], ["/draft/grades", "Grades: totals"], ["/draft/grades/per-game", "Grades: per game"], ["/draft/grades/compare", "Compare"]].map(([to, label]) => (
+        <Link key={to} to={to} className={here === to ? "tab active" : "tab"} aria-current={here === to ? "page" : undefined}>{label}</Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function Draft() {
-  const { L, draft, byRoster, br } = useApp();
+  const { L, draft, byRoster, br, moves } = useApp();
   const [round, setRound] = useState(1);
   const ledger = useMemo(() => pickLedger(L), [L]);
   const picks = draft.rounds[round - 1];
@@ -14,10 +26,14 @@ export default function Draft() {
 
   return (
     <div className="page">
+      <DraftNav />
       <h1 className="page-title">{draft.season} rookie draft</h1>
       <p className="lede">
         Teams that miss the playoffs pick 1 to 6, lowest Max PF first. Playoff teams pick 7 to 12 by where they finish, so the champion picks last.
         {br.started ? "" : " Until the playoffs are played, playoff teams are slotted by seed."}
+        {moves.draft
+          ? ` Arrows show how many spots each team's pick moved since week ${moves.draft.since}.`
+          : " Arrows showing how each pick moved week to week start once the next week is scored."}
       </p>
 
       <Section title="Projected order">
@@ -29,7 +45,7 @@ export default function Draft() {
             const orig = byRoster[p.originalRosterId];
             return (
               <li key={p.label} className={p.traded ? "pick traded" : "pick"}>
-                <span className="pick-no">{p.label}</span>
+                <span className="pick-no"><span className="pick-label">{p.label}</span><Move moves={moves.draft} id={p.originalRosterId} /></span>
                 <span className="pick-owner">
                   <Who m={owner} sub={p.traded ? `via ${orig.name}` : false} size={26} />
                 </span>

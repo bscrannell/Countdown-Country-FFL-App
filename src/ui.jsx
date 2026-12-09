@@ -71,6 +71,34 @@ export function Units({ value, digits }) {
   return <span className={`units ${cls}`}>{fmtUnits(value, digits)}</span>;
 }
 
+// Movement: a green up arrow with +2, a red down arrow with −1, a muted dash
+// when nothing changed. Either `moves` ({ since, by } from lib/trends.js) with
+// an `id`, or a number `n` with a `context` phrase like "from where he was taken".
+export function Move({ moves, id, n: given, context }) {
+  const n = given !== undefined ? given : moves ? moves.by[id] : null;
+  if (n == null) return <span className="move" aria-hidden="true" />;
+  const since = context || `since week ${moves.since}`;
+  if (n === 0) {
+    return (
+      <span className="move move-same" title={`No change ${since}`}>
+        <span aria-hidden="true">–</span>
+        <span className="sr-only">No change {since}</span>
+      </span>
+    );
+  }
+  const up = n > 0;
+  const text = `${up ? "Up" : "Down"} ${Math.abs(n)} ${since}`;
+  return (
+    <span className={up ? "move move-up" : "move move-down"} title={text}>
+      <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true">
+        <path d={up ? "M5 1.5 9.5 8.5H.5z" : "M5 8.5.5 1.5h9z"} fill="currentColor" />
+      </svg>
+      <span aria-hidden="true">{up ? "+" : "−"}{Math.abs(n)}</span>
+      <span className="sr-only">{text}</span>
+    </span>
+  );
+}
+
 export function Section({ title, action, children, id, intro }) {
   return (
     <section className="section" id={id}>

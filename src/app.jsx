@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { getJSON, onRoute, checkAuth, prefs } from "./client.js";
 import { Link } from "./ui.jsx";
 import { standings, bracket, draftOrder } from "../lib/league.js";
+import { standingsMoves, draftMoves } from "../lib/trends.js";
 import { openBetWeek, deadlineForWeek } from "../lib/deadline.js";
 import { BETS, LEAGUE_NAME } from "../lib/config.js";
 import Home from "./pages/Home.jsx";
@@ -9,6 +10,8 @@ import Bets from "./pages/Bets.jsx";
 import Week from "./pages/Week.jsx";
 import Playoffs from "./pages/Playoffs.jsx";
 import Draft from "./pages/Draft.jsx";
+import DraftGrades from "./pages/DraftGrades.jsx";
+import DraftCompare from "./pages/DraftCompare.jsx";
 import Matchups from "./pages/Matchups.jsx";
 import Power from "./pages/Power.jsx";
 import History from "./pages/History.jsx";
@@ -27,6 +30,9 @@ function route(path) {
   if ((m = p.match(/^\/bets\/week\/(\d+)$/))) return { page: Week, key: "bets", params: { week: Number(m[1]) } };
   if (p === "/playoffs") return { page: Playoffs, key: "playoffs" };
   if (p === "/draft") return { page: Draft, key: "draft" };
+  if (p === "/draft/grades") return { page: DraftGrades, key: "draft", params: { metric: "total" } };
+  if (p === "/draft/grades/per-game") return { page: DraftGrades, key: "draft", params: { metric: "ppg" } };
+  if (p === "/draft/grades/compare") return { page: DraftCompare, key: "draft" };
   if (p === "/matchups") return { page: Matchups, key: "more" };
   if ((m = p.match(/^\/matchups\/(\d+)$/))) return { page: Matchups, key: "more", params: { week: Number(m[1]) } };
   if (p === "/power") return { page: Power, key: "more" };
@@ -115,6 +121,7 @@ export default function App() {
     const st = standings(league);
     const br = bracket(league, st);
     const draft = draftOrder(league, st, br);
+    const moves = { standings: standingsMoves(league, st), draft: draftMoves(draft, league.draftPrev) };
     const openWeek = league.seasonStart ? openBetWeek(league.seasonStart) : null;
     const legs = bets ? bets.legs : [];
     const maxLegWeek = legs.reduce((a, l) => Math.max(a, l.week), BETS.firstWeek);
@@ -123,7 +130,7 @@ export default function App() {
     for (let w = BETS.firstWeek; w <= lastWeekShown; w++) betWeeks.push(w);
     const deadline = (w) => deadlineForWeek(league.seasonStart, w);
     const members = [...league.members].sort((a, b) => a.name.localeCompare(b.name));
-    return { L: league, st, br, draft, byRoster, byUser, members, bets, betsErr, reloadBets, openWeek, betWeeks, deadline, auth, refreshAuth };
+    return { L: league, st, br, draft, moves, byRoster, byUser, members, bets, betsErr, reloadBets, openWeek, betWeeks, deadline, auth, refreshAuth };
   }, [league, bets, betsErr, reloadBets, auth, refreshAuth]);
 
   const r = route(path);

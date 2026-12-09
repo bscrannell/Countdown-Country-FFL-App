@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../app.jsx";
 import { Link, Who, Section, ResultChip, Units, Countdown, useNow } from "../ui.jsx";
 import { StatusText } from "./Bets.jsx";
@@ -174,6 +174,15 @@ function PickForm({ week, initialUser, legs, locked, onSaved, act }) {
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const parsed = parseOdds(odds);
+  const oddsRef = useRef(null);
+  const trimmed = odds.trim();
+  const sign = /^[-−]/.test(trimmed) ? "-" : trimmed.startsWith("+") ? "+" : "";
+  const unsigned = trimmed.replace(/^[-−+]/, "");
+  const showOddsError = unsigned !== "" && parsed == null;
+  const setSign = (s) => {
+    setOdds(s + unsigned);
+    if (oddsRef.current) oddsRef.current.focus();
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -210,13 +219,20 @@ function PickForm({ week, initialUser, legs, locked, onSaved, act }) {
           <span>Leg</span>
           <input value={pick} onChange={(e) => setPick(e.target.value)} placeholder="Bijan anytime TD" maxLength={80} required />
         </label>
-        <label className="field">
-          <span>Odds</span>
-          <input value={odds} onChange={(e) => setOdds(e.target.value)} placeholder="-110" inputMode="numeric" aria-describedby="odds-help" required />
-          <small id="odds-help" className={odds && parsed == null ? "bad" : "muted"}>
-            {odds && parsed == null ? "Use American odds, like -115 or +240" : parsed != null ? `Hit pays ${fmtUnits(unitsIfWin(parsed))} units` : "American odds from your book"}
+        <div className="field">
+          <label htmlFor="odds-input">Odds</label>
+          {/* The iPhone number pad has no minus key, so the sign is set with these buttons. */}
+          <div className="odds-input">
+            <div className="sign-toggle" role="group" aria-label="Odds sign">
+              <button type="button" aria-pressed={sign === "-"} aria-label="Minus (favorite)" onClick={() => setSign("-")}>−</button>
+              <button type="button" aria-pressed={sign === "+"} aria-label="Plus (underdog)" onClick={() => setSign("+")}>+</button>
+            </div>
+            <input id="odds-input" ref={oddsRef} value={odds} onChange={(e) => setOdds(e.target.value)} placeholder="-110" inputMode="numeric" aria-describedby="odds-help" required />
+          </div>
+          <small id="odds-help" className={showOddsError ? "bad" : "muted"}>
+            {showOddsError ? "Use American odds, like -115 or +240" : parsed != null ? `Hit pays ${fmtUnits(unitsIfWin(parsed))} units` : "Tap − or + for the sign, then type the number"}
           </small>
-        </label>
+        </div>
         <label className="field">
           <span>Sport</span>
           <select value={sport} onChange={(e) => setSport(e.target.value)}>

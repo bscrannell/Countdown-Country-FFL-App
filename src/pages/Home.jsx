@@ -1,16 +1,18 @@
 import { useMemo } from "react";
 import { useApp } from "../app.jsx";
-import { Link, Who, Avatar, Countdown, Section, UnitsBar, Units, fmtPts, ResultChip } from "../ui.jsx";
+import { Link, Who, Avatar, Countdown, Section, UnitsBar, Units, Move, fmtPts, ResultChip } from "../ui.jsx";
 import { leaderboard, parlaySummary, legsForWeek, tallyText } from "../../lib/bets.js";
+import { jerseyMoves } from "../../lib/trends.js";
 import { autoBettor, weekGames, lowestScorer, highestScorer, recordText } from "../../lib/league.js";
 import { fmtDeadline } from "../../lib/deadline.js";
 import { fmtOdds, fmtMoney } from "../../lib/odds.js";
 import { BETS } from "../../lib/config.js";
 
 export default function Home() {
-  const { L, st, bets, byUser, byRoster, members, openWeek, betWeeks, deadline } = useApp();
+  const { L, st, bets, byUser, byRoster, members, openWeek, betWeeks, deadline, moves } = useApp();
   const legs = bets ? bets.legs : [];
   const board = useMemo(() => leaderboard(legs, members, betWeeks), [legs, members, betWeeks]);
+  const jMoves = useMemo(() => jerseyMoves(legs, members, betWeeks, board), [legs, members, betWeeks, board]);
   const maxAbs = Math.max(1, ...board.map((r) => Math.abs(r.units)));
 
   const liveWeek = openWeek ? openWeek - 1 : BETS.lastWeek;
@@ -49,13 +51,16 @@ export default function Home() {
               {board.map((r) => (
                 <li key={r.userId} className="race-row">
                   <span className="race-rank">{r.rank}</span>
+                  <Move moves={jMoves} id={r.userId} />
                   <span className="race-name">{r.name}</span>
                   <UnitsBar value={r.units} max={maxAbs} />
                   <Units value={r.units} />
                 </li>
               ))}
             </ol>
-          ) : (
+          ) : null}
+          {bets && jMoves ? <p className="footnote">Arrows show places moved since week {jMoves.since}.</p> : null}
+          {bets ? null : (
             <p className="muted">Loading bets…</p>
           )}
         </Section>
@@ -65,6 +70,7 @@ export default function Home() {
             {st.rows.filter((r) => r.seed).map((r) => (
               <li key={r.rosterId} className={r.seed <= 2 ? "seed-row bye" : "seed-row"}>
                 <span className="seed-num">{r.seed}</span>
+                <Move moves={moves.standings} id={r.rosterId} />
                 <Who m={r} sub={r.divWinner ? `Division ${r.division} leader` : "Wild card on points"} size={26} />
                 <span className="seed-rec">{recordText(r)}</span>
               </li>
@@ -73,6 +79,7 @@ export default function Home() {
           <p className="cutline">
             First team out: <strong>{field[2] ? field[2].name : "—"}</strong>
             {field[2] ? `, ${fmtPts(Math.abs(field[2].wcGap))} PF behind ${field[1].name} for the last wild card.` : ""}
+            {moves.standings ? ` Arrows show places moved since week ${moves.standings.since}.` : ""}
           </p>
         </Section>
       </div>

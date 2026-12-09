@@ -1,12 +1,12 @@
 import { useApp } from "../app.jsx";
-import { Section, Who, fmtPts } from "../ui.jsx";
+import { Section, Who, Move, fmtPts } from "../ui.jsx";
 import { recordText, divisionName, winScore } from "../../lib/league.js";
 
 const gb = (n) => (n === 0 ? "—" : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const signed = (n) => (n == null ? "—" : `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}`);
 
 export default function Playoffs() {
-  const { L, st, br, byRoster } = useApp();
+  const { L, st, br, byRoster, moves } = useApp();
   const rows = st.rows;
   const weeksLeft = Math.max(0, (L.playoffWeekStart - 1) - L.lastScoredWeek);
 
@@ -40,7 +40,7 @@ export default function Playoffs() {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.rosterId} className={[r.seed ? "in" : "out", r.seed === 6 || (rows[i + 1] && !rows[i + 1].seed && r.seed) ? "cut" : ""].join(" ")}>
-                  <td className="num">{r.seed || ""}</td>
+                  <td className="rank-cell"><span className="rank-no">{r.seed || ""}</span><Move moves={moves.standings} id={r.rosterId} /></td>
                   <th scope="row"><Who m={r} sub={r.seed ? (r.divWinner ? (r.seed <= 2 ? "Division winner, bye" : "Division winner") : "Wild card") : false} size={24} /></th>
                   <td className="num">{r.division}</td>
                   <td className="num">{recordText(r)}</td>
@@ -54,7 +54,7 @@ export default function Playoffs() {
             </tbody>
           </table>
         </div>
-        <p className="footnote">Wild card shows the cushion over the first team out for teams in, and the PF gap to the last wild card for teams out. Ties count as half a win.</p>
+        <p className="footnote">Wild card shows the cushion over the first team out for teams in, and the PF gap to the last wild card for teams out. Ties count as half a win.{moves.standings ? ` Arrows show how many places each team moved in the table since week ${moves.standings.since}.` : ""}</p>
       </Section>
 
       <Section title="Divisions">

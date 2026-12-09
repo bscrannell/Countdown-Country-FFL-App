@@ -21,3 +21,14 @@ test("weekly tallies match the sheet's Total row (week 2 corrected)", () => {
   const want = { 2: "7W 5L", 3: "8W 2L", 4: "8W 3L 1P", 5: "6W 5L", 6: "6W 6L", 7: "5W 7L" };
   for (const [w, s] of Object.entries(want)) assert.equal(tallyText(weekTally(legs.filter(l => l.week == w))), s);
 });
+
+test("parseOdds reads the formats people type and paste", async () => {
+  const { parseOdds } = await import("../lib/odds.js");
+  assert.equal(parseOdds("-110"), -110);
+  assert.equal(parseOdds("+240"), 240);
+  assert.equal(parseOdds("240"), 240);
+  assert.equal(parseOdds("−115"), -115); // typographic minus from sportsbook apps
+  assert.equal(parseOdds("+45,000"), 45000);
+  assert.equal(parseOdds("-"), null);
+  assert.equal(parseOdds("-99"), null);
+});

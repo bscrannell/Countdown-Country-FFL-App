@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { useApp } from "../app.jsx";
-import { Link, Section, Units, UnitsBar, Spark, ResultChip, Empty } from "../ui.jsx";
+import { Link, Section, Units, UnitsBar, Spark, ResultChip, Empty, Move } from "../ui.jsx";
 import { leaderboard, legsForWeek, weekTally, tallyText, parlaySummary, parlayLedger, featuredWeek } from "../../lib/bets.js";
 import { autoBettor } from "../../lib/league.js";
+import { jerseyMoves } from "../../lib/trends.js";
 import { fmtOdds, fmtUnits, fmtMoney, fmtSignedMoney, legUnits } from "../../lib/odds.js";
 import { BETS } from "../../lib/config.js";
 
@@ -10,6 +11,7 @@ export default function Bets() {
   const { L, bets, betsErr, members, betWeeks, byUser, openWeek, auth } = useApp();
   const legs = bets ? bets.legs : [];
   const board = useMemo(() => leaderboard(legs, members, betWeeks), [legs, members, betWeeks]);
+  const jMoves = useMemo(() => jerseyMoves(legs, members, betWeeks, board), [legs, members, betWeeks, board]);
   const maxAbs = Math.max(1, ...board.map((r) => Math.abs(r.units)));
   const summaries = betWeeks.map((w) => ({ week: w, ...parlaySummary(legsForWeek(legs, w), bets && bets.parlays[w], autoBettor(L, w)) }));
   const ledger = parlayLedger(summaries);
@@ -51,7 +53,7 @@ export default function Bets() {
             <tbody>
               {board.map((r) => (
                 <tr key={r.userId} className={r.rank === 1 ? "leader" : ""}>
-                  <td className="num">{r.rank}</td>
+                  <td className="rank-cell"><span className="rank-no">{r.rank}</span><Move moves={jMoves} id={r.userId} /></td>
                   <th scope="row">{r.name}</th>
                   <td className="num"><Units value={r.units} /></td>
                   <td className={`num money ${r.money > 0.004 ? "pos" : r.money < -0.004 ? "neg" : "muted"}`}>{fmtSignedMoney(r.money)}</td>
@@ -70,6 +72,7 @@ export default function Bets() {
         <p className="footnote">
           Won is units × ${BETS.unitValue.toFixed(3)}, each leg's share of the ${BETS.stake} stake. Tiebreaker for the jersey: {bets.settings.jerseyTiebreaker || "not decided yet"}.
           {tie ? " The top spot is tied right now." : ""}
+          {jMoves ? ` Arrows show how many places each member moved since week ${jMoves.since}.` : ""}
         </p>
       </Section>
 
