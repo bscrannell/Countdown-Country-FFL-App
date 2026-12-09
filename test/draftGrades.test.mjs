@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fantasyPoints, replacementLevels, gradeDrafts, managerGrades, pickValue } from "../lib/draftGrades.js";
+import { fantasyPoints, replacementLevels, gradeDrafts, managerGrades, roundGrades, draftRounds, pickValue } from "../lib/draftGrades.js";
 import saved from "../lib/data/draft-seasons.js";
 
 test("fantasy points apply the league's scoring to raw stats", () => {
@@ -135,4 +135,18 @@ test("the hand-entered 2022 draft resolves every manager and player", async () =
   assert.deepEqual([hall.round, hall.slot, hall.name, hall.pos], [1, 1, "Breece Hall", "RB"]);
   assert.equal(d.picks.find((p) => p.round === 2 && p.slot === 20).name, "Khalil Shakir");
   assert.throws(() => manualDraft({ season: "2022", picks: [["1.01", "Nobody", "", "RB", "X", "NYJ", "1"]] }), /Nobody/);
+});
+
+test("round rankings grade only that round's picks, by average or total", () => {
+  const g = (by, round, score) => ({ by, round, slot: 1, pickNo: 0, name: "x", pos: "RB", score, par: 0, verdict: null });
+  const classes = [
+    { season: "2023", picks: [g("u1", 1, 10), g("u1", 1, 10), g("u1", 1, 10), g("u2", 1, 25), g("u2", 2, -40), g("u3", 3, 5)] },
+    { season: "2024", picks: [g("u3", 1, -5), g("u1", 2, 8)] },
+  ];
+  assert.deepEqual(draftRounds(classes), [1, 2, 3]);
+  const avg = roundGrades(classes, 1);
+  assert.deepEqual(avg.map((m) => [m.userId, m.rank, m.picks, m.score]), [["u2", 1, 1, 25], ["u1", 2, 3, 30], ["u3", 3, 1, -5]]);
+  const total = roundGrades(classes, 1, "total");
+  assert.deepEqual(total.map((m) => m.userId), ["u1", "u2", "u3"]);
+  assert.deepEqual(roundGrades(classes, 2).map((m) => [m.userId, m.score]), [["u1", 8], ["u2", -40]]);
 });

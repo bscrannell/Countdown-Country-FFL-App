@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Section, Tabs, Empty, Move } from "../ui.jsx";
 import { getJSON } from "../client.js";
-import { managerGrades, pickValue, STEAL, BUST } from "../../lib/draftGrades.js";
+import { managerGrades, roundGrades, draftRounds, pickValue, STEAL, BUST } from "../../lib/draftGrades.js";
 import { DraftNav } from "./Draft.jsx";
 
 const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
@@ -118,6 +118,9 @@ export default function DraftGrades({ metric = "total" }) {
           Score adds up every pick's grade. A steal is +{STEAL} or better, a bust {BUST} or worse. Teams that traded all their picks away have nothing to grade.
         </p>
       </Section>
+
+      <RoundBoard classes={counted} members={data.members} name={name} onOpen={setDetail} />
+
 
       <Section title="Draft classes" id="classes">
         <Tabs value={shown && shown.season} onChange={setSeason} options={classes.map((c) => ({ value: c.season, label: c.season }))} />
@@ -248,6 +251,76 @@ function SortHeader({ label, value, order, setOrder }) {
         <span className="sort-mark" aria-hidden="true">{active ? "▾" : "▿"}</span>
       </button>
     </th>
+  );
+}
+
+// Who drafts best in each round. Traded picks give some managers several
+// picks in a round and others none, so the default ranks by average.
+function RoundBoard({ classes, members, name, onOpen }) {
+  const rounds = draftRounds(classes);
+  const [round, setRound] = useState(1);
+  const [rank, setRank] = useState("perPick");
+  const r = rounds.includes(round) ? round : rounds[0];
+  if (!r) return null;
+  const rows = roundGrades(classes, r, rank);
+  const seen = new Set(rows.map((m) => m.userId));
+  for (const id of members) if (!seen.has(id)) rows.push({ userId: id, picks: 0, score: 0, perPick: 0, steals: 0, busts: 0, best: null, worst: null, rank: null });
+  const years = classes.filter((c) => c.picks.some((p) => p.round === r)).map((c) => c.season);
+  const byTotal = rank === "total";
+
+  return (
+    <Section title="By round" id="rounds">
+      <Tabs value={r} onChange={setRound} options={rounds.map((n) => ({ value: n, label: `Round ${n}` }))} />
+      <div className="grades-controls">
+        <label className="field">
+          <span>Rank by</span>
+          <select value={rank} onChange={(e) => setRank(e.target.value)}>
+            <option value="perPick">Average per pick</option>
+            <option value="total">Total grade</option>
+          </select>
+        </label>
+      </div>
+      <div className="table-wrap">
+        <table className="table grades">
+          <thead>
+            <tr>
+              <th scope="col" className="num">#</th>
+              <th scope="col" className="rowhead">Manager</th>
+              <th scope="col" className="num">{byTotal ? "Total" : "Per pick"}</th>
+              <th scope="col" className="num">Picks</th>
+              <th scope="col" className="num">{byTotal ? "Per pick" : "Total"}</th>
+              <th scope="col" className="num">Steals</th>
+              <th scope="col" className="num">Busts</th>
+              <th scope="col">Best pick</th>
+              <th scope="col">Worst pick</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => {
+              const lead = byTotal ? m.score : m.perPick;
+              const other = byTotal ? m.perPick : m.score;
+              return (
+                <tr key={m.userId} className={m.picks ? "" : "out"}>
+                  <td className="num">{m.rank || ""}</td>
+                  <th scope="row">{name(m.userId)}</th>
+                  <td className={`num strong ${m.picks ? tone(lead) : "muted"}`}>{m.picks ? signed(lead) : "—"}</td>
+                  <td className="num">{m.picks}</td>
+                  <td className={`num ${m.picks ? tone(other) : "muted"}`}>{m.picks ? signed(other) : "—"}</td>
+                  <td className="num">{m.picks ? m.steals : "—"}</td>
+                  <td className="num">{m.picks ? m.busts : "—"}</td>
+                  <td className="small">{m.best ? <PickRef p={m.best} onOpen={onOpen} /> : <span className="muted">No picks</span>}</td>
+                  <td className="small">{m.worst && m.worst !== m.best ? <PickRef p={m.worst} onOpen={onOpen} /> : <span className="muted">—</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="footnote">
+        Round {r} picks from the {years.join(", ")} {years.length === 1 ? "draft" : "drafts"}, credited to whoever made them.
+        {byTotal ? " Total favors managers who held more picks in the round." : " Check the Picks column: an average over one or two picks can swing on a single player."}
+      </p>
+    </Section>
   );
 }
 
